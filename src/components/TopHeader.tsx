@@ -1,5 +1,6 @@
 import React from 'react';
-import { Search, X, Sun, Moon, BookOpen, Menu } from 'lucide-react';
+import { Search, X, Sun, Moon, BookOpen, Menu, Volume2 } from 'lucide-react';
+import type { SpeechSpeed } from '../utils/speech';
 
 export type ActiveAppMode = 'textbook' | 'study' | 'practice' | 'exam';
 
@@ -10,6 +11,8 @@ interface TopHeaderProps {
   totalCount: number;
   isDark: boolean;
   onToggleTheme: () => void;
+  speechSpeed: SpeechSpeed;
+  onToggleSpeechSpeed: () => void;
   activeMode: ActiveAppMode;
   onSelectMode: (mode: ActiveAppMode) => void;
   onResetToTextbook: () => void;
@@ -23,6 +26,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   totalCount,
   isDark,
   onToggleTheme,
+  speechSpeed,
+  onToggleSpeechSpeed,
   activeMode,
   onSelectMode,
   onResetToTextbook,
@@ -61,8 +66,24 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           </div>
         </button>
 
-        {/* 3. Theme Toggle & 4. Mini Menu (Hamburger ☰) — Placed on row 1 right side on mobile, far right on desktop */}
+        {/* 3. TTS Speed, Theme Toggle & 4. Mini Menu (Hamburger ☰) */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 order-2 md:order-4">
+          <button
+            type="button"
+            onClick={onToggleSpeechSpeed}
+            data-testid="header-tts-speed-btn"
+            aria-label={`Japanese speech speed: ${speechSpeed === 0.75 ? 'Slow 0.75x' : 'Normal 1.0x'}. Click to toggle.`}
+            title={`Speech Speed: ${speechSpeed === 0.75 ? 'Slow (0.75x)' : 'Normal (1.0x)'}`}
+            className={`hidden sm:flex min-h-[44px] px-2.5 items-center justify-center gap-1 rounded-lg border text-xs font-mono-num font-bold transition-colors cursor-pointer ${
+              speechSpeed === 0.75
+                ? 'bg-sky-500/15 border-sky-500/40 text-sky-700 dark:text-[#38bdf8]'
+                : 'app-card hover:opacity-90'
+            }`}
+          >
+            <Volume2 className="w-3.5 h-3.5 shrink-0" />
+            <span>{speechSpeed === 0.75 ? '0.75x' : '1.0x'}</span>
+          </button>
+
           <button
             type="button"
             onClick={onToggleTheme}

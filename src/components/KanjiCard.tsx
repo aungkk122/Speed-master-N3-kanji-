@@ -120,7 +120,7 @@ export const KanjiCard: React.FC<KanjiCardProps> = ({
             className={`flex-1 min-h-[36px] px-2 py-1 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
               showKanji
                 ? 'app-card shadow-2xs'
-                : 'text-slate-500 dark:text-slate-400 hover: opacity-90'
+                : 'text-slate-500 dark:text-slate-400 hover:opacity-90'
             }`}
           >
             {showKanji ? (
