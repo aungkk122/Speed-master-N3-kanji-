@@ -10,17 +10,33 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { kanjiData, KANJI_CATEGORIES, KanjiItem } from './data/kanjiData';
-import { filterKanjiList, StudyStatus } from './utils/kanjiLogic';
+import {
+  filterKanjiList,
+  StudyStatus,
+  SrsCardState,
+  SrsRating,
+  StudyStreakState,
+  ProgressBackupPayload,
+  calculateNextSrsState,
+  createInitialStreak,
+  updateStudyStreak,
+  validateProgressBackup,
+  toLocalDateKey
+} from './utils/kanjiLogic';
+import { SpeechSpeed, getSpeechSpeed, setSpeechSpeed } from './utils/speech';
 import { TopHeader, ActiveAppMode } from './components/TopHeader';
 import { MiniMenuDrawer } from './components/MiniMenuDrawer';
 import { KanjiCard } from './components/KanjiCard';
 import { StudyModeView } from './components/StudyModeView';
 import { FlashcardPracticeView } from './components/FlashcardPracticeView';
 import { MockExamView } from './components/MockExamView';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { exportStandaloneHtml } from './utils/exportStandaloneHtml';
 
 const THEME_STORAGE_KEY = 'speed_master_n3_theme';
 const PROGRESS_STORAGE_KEY = 'speed_master_n3_progress_v1';
+const SRS_STORAGE_KEY = 'speed_master_n3_srs_v1';
+const STREAK_STORAGE_KEY = 'speed_master_n3_streak_v1';
 
 export default function App() {
   // 1. Theme State (persisted in localStorage)
@@ -48,6 +64,19 @@ export default function App() {
       // ignore storage errors
     }
   }, [isDark]);
+
+  // 1b. Global Japanese TTS Speed State (Normal 1.0x / Slow 0.75x)
+  const [speechSpeed, setSpeechSpeedState] = useState<SpeechSpeed>(() => getSpeechSpeed());
+
+  const handleChangeSpeechSpeed = (speed: SpeechSpeed) => {
+    setSpeechSpeedState(speed);
+    setSpeechSpeed(speed);
+  };
+
+  const handleToggleSpeechSpeed = () => {
+    const next: SpeechSpeed = speechSpeed === 1.0 ? 0.75 : 1.0;
+    handleChangeSpeechSpeed(next);
+  };
 
   // 2. Navigation & Mode State
   const [activeMode, setActiveMode] = useState<ActiveAppMode>('textbook');
@@ -81,6 +110,52 @@ export default function App() {
     }
   }, [statusMap]);
 
+  // 5b. Spaced Repetition (SRS) Schedule Map (persisted in localStorage)
+  const [srsMap, setSrsMap] = useState<Record<number, SrsCardState>>(() => {
+    try {
+      const saved = localStorage.getItem(SRS_STORAGE_KEY);
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SRS_STORAGE_KEY, JSON.stringify(srsMap));
+    } catch {
+      // ignore
+    }
+  }, [srsMap]);
+
+  // 5c. Daily Study Streak (persisted in localStorage)
+  const [streak, setStreak] = useState<StudyStreakState>(() => {
+    try {
+      const saved = localStorage.getItem(STREAK_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as StudyStreakState;
+        const today = toLocalDateKey();
+        return {
+          ...createInitialStreak(),
+          ...parsed,
+          totalReviewsToday: parsed.todayDate === today ? parsed.totalReviewsToday : 0,
+          todayDate: today
+        };
+      }
+      return createInitialStreak();
+    } catch {
+      return createInitialStreak();
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STREAK_STORAGE_KEY, JSON.stringify(streak));
+    } catch {
+      // ignore
+    }
+  }, [streak]);
+
   const handleUpdateStatus = (id: number, status: StudyStatus) => {
     setStatusMap(prev => ({
       ...prev,
@@ -88,8 +163,77 @@ export default function App() {
     }));
   };
 
+  const handleRateSrs = (id: number, rating: SrsRating) => {
+    setSrsMap(prev => ({
+      ...prev,
+      [id]: calculateNextSrsState(prev[id], rating)
+    }));
+    setStreak(prev => updateStudyStreak(prev));
+    if (rating === 'again') {
+      handleUpdateStatus(id, 'review');
+    } else if (rating === 'good') {
+      handleUpdateStatus(id, 'learned');
+    } else if (rating === 'hard') {
+      setStatusMap(prev => ({
+        ...prev,
+        [id]: prev[id] === 'learned' ? 'learned' : 'review'
+      }));
+    }
+  };
+
+  const handleExportProgressJson = () => {
+    const payload: ProgressBackupPayload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      statusMap,
+      srsMap,
+      streak,
+      speechSpeed
+    };
+    const json = JSON.stringify(payload, null, 2);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `speed-master-n3-progress-${toLocalDateKey()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const handleImportProgressJson = (jsonText: string): { ok: boolean; message: string } => {
+    try {
+      const parsed = JSON.parse(jsonText);
+      const result = validateProgressBackup(parsed);
+      if (!result.ok) {
+        return { ok: false, message: result.error };
+      }
+      const data = result.data;
+      setStatusMap(data.statusMap);
+      setSrsMap(data.srsMap);
+      setStreak(data.streak);
+      if (data.speechSpeed) {
+        handleChangeSpeechSpeed(data.speechSpeed);
+      }
+      const restoredStatuses = Object.keys(data.statusMap).length;
+      const restoredSrs = Object.keys(data.srsMap).length;
+      return {
+        ok: true,
+        message: `Restored ${restoredStatuses} study statuses, ${restoredSrs} SRS cards, and ${data.streak.currentStreak}-day streak.`
+      };
+    } catch {
+      return {
+        ok: false,
+        message: 'Could not parse JSON file. Please select a valid Speed Master N3 backup.'
+      };
+    }
+  };
+
   const handleResetProgress = () => {
     setStatusMap({});
+    setSrsMap({});
+    setStreak(createInitialStreak());
   };
 
   // 6. Selected Kanji for Study Mode (#လေ့လာရန်)
@@ -157,9 +301,13 @@ export default function App() {
     () => Object.values(statusMap).filter(v => v === 'review').length,
     [statusMap]
   );
+  const srsCount = useMemo(() => Object.keys(srsMap).length, [srsMap]);
 
   return (
     <div className="min-h-screen flex flex-col app-canvas transition-colors">
+      {/* Subtle Offline Status Banner (only visible when navigator.onLine === false) */}
+      <OfflineIndicator />
+
       {/* A. Sticky & Stable Top Layer Header */}
       <TopHeader
         searchQuery={searchQuery}
@@ -168,6 +316,8 @@ export default function App() {
         totalCount={kanjiData.length}
         isDark={isDark}
         onToggleTheme={() => setIsDark(prev => !prev)}
+        speechSpeed={speechSpeed}
+        onToggleSpeechSpeed={handleToggleSpeechSpeed}
         activeMode={activeMode}
         onSelectMode={mode => {
           setActiveMode(mode);
@@ -189,8 +339,14 @@ export default function App() {
         onResetToTextbook={handleResetToTextbook}
         learnedCount={learnedCount}
         reviewCount={reviewCount}
+        srsCount={srsCount}
         totalCount={kanjiData.length}
+        streak={streak}
+        speechSpeed={speechSpeed}
+        onChangeSpeechSpeed={handleChangeSpeechSpeed}
         onResetProgress={handleResetProgress}
+        onExportProgressJson={handleExportProgressJson}
+        onImportProgressJson={handleImportProgressJson}
         onExportStandaloneHtml={exportStandaloneHtml}
       />
 
@@ -209,7 +365,10 @@ export default function App() {
           <FlashcardPracticeView
             allKanji={kanjiData}
             statusMap={statusMap}
+            srsMap={srsMap}
+            streak={streak}
             onUpdateStatus={handleUpdateStatus}
+            onRateSrs={handleRateSrs}
             onBackToTextbook={() => setActiveMode('textbook')}
           />
         )}
@@ -217,6 +376,7 @@ export default function App() {
         {activeMode === 'exam' && (
           <MockExamView
             allKanji={kanjiData}
+            statusMap={statusMap}
             onBackToTextbook={() => setActiveMode('textbook')}
           />
         )}
