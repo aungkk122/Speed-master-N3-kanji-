@@ -1,0 +1,238 @@
+/* ==========================================================================
+   iOS 26 Liquid Glass UI Polish & Safe-Area PWA Layer (Non-Destructive)
+   ========================================================================== */
+
+:root {
+  --lg-glass-bg: rgba(255, 255, 255, 0.72);
+  --lg-glass-sub: rgba(241, 245, 249, 0.68);
+  --lg-glass-header: rgba(248, 250, 252, 0.78);
+  --lg-glass-border: rgba(255, 255, 255, 0.78);
+  --lg-glass-stroke: rgba(148, 163, 184, 0.28);
+  --lg-glass-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.12),
+    0 2px 8px -2px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.85);
+  --lg-droplet-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(226, 232, 240, 0.88));
+  --lg-accent-glow: rgba(2, 132, 199, 0.22);
+  --lg-mesh-a: rgba(56, 189, 248, 0.16);
+  --lg-mesh-b: rgba(99, 102, 241, 0.12);
+  --lg-mesh-c: rgba(14, 165, 233, 0.1);
+}
+
+html.dark {
+  --lg-glass-bg: rgba(30, 41, 59, 0.68);
+  --lg-glass-sub: rgba(15, 23, 42, 0.64);
+  --lg-glass-header: rgba(15, 23, 42, 0.76);
+  --lg-glass-border: rgba(255, 255, 255, 0.14);
+  --lg-glass-stroke: rgba(148, 163, 184, 0.22);
+  --lg-glass-shadow: 0 14px 36px -12px rgba(2, 6, 23, 0.58),
+    0 2px 10px -2px rgba(2, 6, 23, 0.4),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.16);
+  --lg-droplet-bg: linear-gradient(145deg, rgba(248, 250, 252, 0.96), rgba(203, 213, 225, 0.86));
+  --lg-accent-glow: rgba(56, 189, 248, 0.34);
+  --lg-mesh-a: rgba(14, 165, 233, 0.16);
+  --lg-mesh-b: rgba(99, 102, 241, 0.15);
+  --lg-mesh-c: rgba(56, 189, 248, 0.1);
+}
+
+/* Safe-Area Insets for Standalone iOS / Android Notch & Gesture Bar */
+body.app-canvas {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  background-image:
+    radial-gradient(620px circle at 12% 8%, var(--lg-mesh-a), transparent 62%),
+    radial-gradient(560px circle at 88% 14%, var(--lg-mesh-b), transparent 60%),
+    radial-gradient(520px circle at 50% 92%, var(--lg-mesh-c), transparent 65%);
+  background-attachment: fixed;
+}
+
+/* Translucent Specular Header */
+.app-header {
+  background-color: var(--lg-glass-header) !important;
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid var(--lg-glass-stroke) !important;
+  box-shadow: 0 4px 20px -8px rgba(15, 23, 42, 0.12),
+    inset 0 -1px 0 0 var(--lg-glass-border);
+}
+
+/* Translucent Specular Cards with content-visibility for smooth 405-item scrolling */
+.app-card {
+  background-color: var(--lg-glass-bg) !important;
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border: 1px solid var(--lg-glass-stroke) !important;
+  box-shadow: var(--lg-glass-shadow);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s ease;
+}
+
+.app-card:hover {
+  border-color: rgba(2, 132, 199, 0.36) !important;
+}
+
+html.dark .app-card:hover {
+  border-color: rgba(56, 189, 248, 0.4) !important;
+}
+
+.app-subcard {
+  background-color: var(--lg-glass-sub) !important;
+  backdrop-filter: blur(12px) saturate(150%);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  border: 1px solid var(--lg-glass-stroke) !important;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.45);
+}
+
+html.dark .app-subcard {
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+}
+
+/* iOS 26 Liquid Glass Droplet Switch & Interactive Controls */
+.lg-switch,
+button[role="switch"] {
+  position: relative;
+  border-radius: 9999px;
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  box-shadow:
+    inset 0 1px 2px rgba(15, 23, 42, 0.16),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.55),
+    0 2px 8px rgba(15, 23, 42, 0.08);
+  transition: background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.18s ease;
+}
+
+.lg-switch[aria-checked="true"],
+button[role="switch"][aria-checked="true"] {
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.45),
+    0 4px 14px var(--lg-accent-glow);
+}
+
+.lg-switch > span,
+button[role="switch"] > span {
+  background: var(--lg-droplet-bg);
+  box-shadow:
+    0 2px 6px rgba(15, 23, 42, 0.24),
+    inset 0 1px 1px rgba(255, 255, 255, 0.95);
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Specular pill hover/press feedback for glass buttons */
+button:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+/* ==========================================================================
+   PWA Auto-Update Toast & Install / iOS A2HS Glass Banners
+   ========================================================================== */
+.pwa-glass-stack {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right, 0px));
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  z-index: 1400;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.65rem;
+  max-width: min(360px, calc(100vw - 2rem));
+  pointer-events: none;
+}
+
+.pwa-glass-card {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.72rem 0.95rem;
+  border-radius: 1.1rem;
+  background: var(--lg-glass-bg);
+  color: var(--app-text);
+  border: 1px solid var(--lg-glass-stroke);
+  backdrop-filter: blur(22px) saturate(190%);
+  -webkit-backdrop-filter: blur(22px) saturate(190%);
+  box-shadow: var(--lg-glass-shadow);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  animation: pwaSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pwa-glass-card__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.pwa-glass-card__title {
+  font-weight: 700;
+  font-size: 0.84rem;
+  margin-bottom: 0.1rem;
+}
+
+.pwa-glass-card__desc {
+  color: var(--app-muted);
+  font-size: 0.76rem;
+}
+
+.pwa-glass-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  border-radius: 9999px;
+  padding: 0.42rem 0.85rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  background: linear-gradient(135deg, #0284c7, #0369a1);
+  color: #ffffff;
+  box-shadow: 0 4px 12px var(--lg-accent-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+.pwa-glass-btn:hover {
+  filter: brightness(1.07);
+}
+
+.pwa-glass-close {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--app-muted);
+  cursor: pointer;
+  padding: 0.2rem 0.35rem;
+  border-radius: 9999px;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.pwa-glass-close:hover {
+  color: var(--app-text);
+  background: rgba(148, 163, 184, 0.18);
+}
+
+@keyframes pwaSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-card,
+  .lg-switch,
+  button[role="switch"],
+  .pwa-glass-card {
+    animation: none !important;
+    transition: none !important;
+  }
+}
